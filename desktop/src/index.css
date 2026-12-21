@@ -1,0 +1,301 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F8F5EC;
+  --bg-surface: #FFFEFA;
+  --bg-panel: var(--bg-surface);
+  --bg-elevated: #FFFEFA;
+  --bg-hover: #F3EFE3;
+
+  --border-default: #E8E1D2;
+  --border-strong: var(--border-default);
+  --border-subtle: rgba(212, 202, 181, 0.7);
+
+  --text-primary: #292820;
+  --text-secondary: #858174;
+  --text-tertiary: #9A9587;
+  --text-muted: var(--text-tertiary);
+
+  --accent-primary: #5285B8;
+  --status-success: #79A989;
+  --status-warning: #DDAF45;
+  --status-error: #C95B48;
+  --status-info: #5285B8;
+
+  --signal-emerald: var(--status-success);
+  --signal-amber: var(--status-warning);
+  --signal-crimson: var(--status-error);
+  --signal-sky: var(--status-info);
+
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-panel: var(--bg-panel);
+  --color-elevated: var(--bg-elevated);
+  --color-hover: var(--bg-hover);
+
+  --color-border-default: var(--border-default);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-tertiary: var(--text-tertiary);
+  --color-muted: var(--text-muted);
+
+  --color-accent: var(--accent-primary);
+  --color-success: var(--status-success);
+  --color-warning: var(--status-warning);
+  --color-error: var(--status-error);
+  --color-info: var(--status-info);
+
+  --color-amber: var(--signal-amber);
+  --color-crimson: var(--signal-crimson);
+  --color-emerald: var(--signal-emerald);
+  --color-sky: var(--signal-sky);
+
+  --font-sans: "Nunito", "Plus Jakarta Sans", "SF Pro Rounded", ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: "Nunito", "Plus Jakarta Sans", "SF Pro Rounded", ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: var(--border-subtle);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  /* Slim warm sepia-tan scrollbars for sticky notepad paper */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgba(133, 129, 116, 0.25);
+    border-radius: 9999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(133, 129, 116, 0.42);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(133, 129, 116, 0.28) transparent;
+    }
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Warm Sticky Notepad surfaces */
+.sticky-pad-bg {
+  background: linear-gradient(180deg, #FBF5DF 0%, #F7EECD 55%, #F4E8BE 100%);
+}
+
+.sticky-sidebar-bg {
+  background-color: #FBF7EC;
+}
+
+.sticky-desk-bg {
+  background-color: #F8F5EC;
+}
+
+.sticky-note-card {
+  background-color: #FFFEFA;
+  border: 1px solid #E8E1D2;
+  box-shadow: 0 2px 8px rgba(41, 40, 32, 0.045), 0 1px 2px rgba(41, 40, 32, 0.03);
+}
+
+.sticky-divider-b {
+  border-bottom: 2px solid #E2DAC8;
+  box-shadow: 0 1px 0 rgba(255, 254, 250, 0.7);
+}
+
+.sticky-divider-t {
+  border-top: 2px solid #E2DAC8;
+  box-shadow: inset 0 1px 0 rgba(255, 254, 250, 0.7);
+}
+
+.sticky-divider-r {
+  border-right: 2px solid #E2DAC8;
+}
+
+.sticky-section-rule {
+  height: 2px;
+  background-color: #E2DAC8;
+  box-shadow: 0 1px 0 rgba(255, 254, 250, 0.65);
+}
+
+.sticky-corner-curl {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  pointer-events: none;
+  z-index: 20;
+  overflow: hidden;
+  background: linear-gradient(135deg, transparent 48%, rgba(92, 82, 54, 0.12) 50%, rgba(92, 82, 54, 0.04) 62%, #E2DAC8 100%);
+}
+
+.sticky-corner-curl::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(315deg, #E2D29B 0%, #EFE2B6 38%, #F8F0D2 78%, #FFFEFA 100%);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+  box-shadow: -3px -3px 8px rgba(41, 40, 32, 0.16);
+  border-top-left-radius: 6px;
+}
+
+.sticky-corner-curl::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, rgba(255, 254, 250, 0.55) 0%, rgba(239, 226, 182, 0.18) 42%, rgba(92, 82, 54, 0.14) 51%, transparent 56%);
+}
+
+@keyframes agent-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(221, 175, 69, 0.45);
+  }
+  50% {
+    opacity: 0.72;
+    box-shadow: 0 0 0 4px rgba(221, 175, 69, 0);
+  }
+}
+
+.animate-agent-pulse {
+  animation: agent-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-agent-pulse {
+    animation: none;
+  }
+}
+
+/* Scoped styles for the isolated design samples gallery (#/samples) */
+[data-sample-mode="light"] ::-webkit-scrollbar-thumb {
+  background-color: rgba(20, 24, 31, 0.18);
+}
+
+[data-sample-mode="light"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(20, 24, 31, 0.32);
+}
+
+[data-sample-mode="dark"] ::-webkit-scrollbar-thumb {
+  background-color: rgba(242, 242, 245, 0.16);
+}
+
+[data-sample-mode="dark"] ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(242, 242, 245, 0.28);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  [data-sample-mode="light"] * {
+    scrollbar-color: rgba(20, 24, 31, 0.2) transparent;
+  }
+
+  [data-sample-mode="dark"] * {
+    scrollbar-color: rgba(242, 242, 245, 0.18) transparent;
+  }
+}
+
+.sample-hyperlink {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--sample-link-underline);
+  color: var(--sample-link);
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.sample-hyperlink:hover {
+  color: var(--sample-link-hover);
+  text-decoration-color: currentColor;
+}
+
+.sample-title-link {
+  color: var(--sample-ink-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--sample-title-underline);
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.sample-title-link:hover {
+  color: var(--sample-link);
+  text-decoration-color: currentColor;
+}
+
+.sample-terminal-link {
+  color: var(--sample-ink-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--sample-terminal-underline);
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.sample-terminal-link:hover {
+  color: var(--sample-terminal);
+  text-decoration-color: currentColor;
+}
+
+.sample-card-surface {
+  transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sample-card-surface:hover {
+  background-color: var(--sample-card-hover) !important;
+  border-color: var(--sample-border-hover) !important;
+}
+
+.sample-hover-bg {
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sample-hover-bg:hover {
+  background-color: var(--sample-hover-bg) !important;
+}

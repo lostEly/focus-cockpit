@@ -1,0 +1,163 @@
+# Focus Cockpit — Personal Context & Runtime Configuration
+# Copy to ~/.focus-cockpit/profile.yaml (or run `./scripts/setup.sh`).
+# You can also override the path via FOCUS_COCKPIT_PROFILE.
+
+# Your identities across connected tools (used for mention/author matching & LLM grounding)
+user_handles:
+  slack_id: "U0123456789"
+  slack_display: "alex"
+  github_login: "alex-dev"
+  jira_user: "alex@example.com"
+  email: "alex@example.com"
+
+# Services you own (Sentry alerts and PR/workstream correlation filter against these)
+owned_services:
+  - "refund-service"
+  - "payment-gateway"
+  - "settlement-worker"
+
+# Local Git repositories mapped to logical service names
+local_repos:
+  - name: "refund-service"
+    path: "~/work/refund-service"
+    service: "refund-service"
+  - name: "payment-gateway"
+    path: "~/work/payment-gateway"
+    service: "payment-gateway"
+  - name: "settlement-worker"
+    path: "~/work/settlement-worker"
+    service: "settlement-worker"
+
+# Domains where you are the go-to SME (helps LLM separate direct asks from noise)
+knowledge_domains:
+  - "Kafka retry policies and DLQ replay"
+  - "Legacy settlement reconciliation"
+  - "Idempotency keys and refund state machine"
+
+# Slack user-group / team handles that include you (eligible for auto-defuse)
+team_tags:
+  - "@java-backend"
+  - "@payments-team"
+
+# People whose direct asks receive elevated priority (handles, display names, emails, or Slack IDs)
+priority_people:
+  - "U0987654321"
+  - "@eng-manager"
+  - "@payments-tl"
+  - "product-owner@example.com"
+
+# ---------------------------------------------------------------------------
+# Local LLM Enricher Configuration
+# Easy switch via CLI:
+#   focus-cockpit model list-presets
+#   focus-cockpit model set --preset lmstudio --model qwen3-8b
+#   focus-cockpit model set --preset ollama --model qwen3:14b
+#   focus-cockpit model set --preset disabled
+# Or via env vars: FOCUS_COCKPIT_LLM_PRESET / _PROVIDER / _BASE_URL / _MODEL
+# ---------------------------------------------------------------------------
+llm:
+  preset: "ollama"               # ollama | lmstudio | mlx | llama_cpp | vllm | disabled | custom
+  provider: "ollama"             # ollama | openai_compatible | disabled
+  base_url: "http://127.0.0.1:11434"
+  model: "qwen3:8b"
+  api_key_env: ""                # optional env var name for Bearer auth (never put secrets here)
+  timeout_seconds: 20
+  temperature: 0.1
+  json_mode: true                # automatically retried without response_format if server rejects it
+  disable_thinking: false        # set true on Ollama reasoning models (e.g. qwen3) for faster JSON
+  # max_tokens: 512
+
+# Enable/disable individual ingestion sources
+sources:
+  claude: true
+  slack: true
+  github: true
+  sentry: true
+  jira: true
+  gmail: true
+
+# Background polling & ranking intervals (seconds)
+polling:
+  claude_watcher_s: 15
+  slack_s: 90
+  github_s: 180
+  sentry_s: 180
+  jira_s: 600
+  gmail_s: 900
+  ranker_s: 10
+
+# Read-only MCP gateway discovery (reuses existing Claude MCP configs if present)
+# Supports ${ENV_VAR} expansion in env and headers values.
+mcp:
+  config_paths: []
+  servers: {}
+
+# Optional Sentry issue filter & PagerDuty on-duty gating
+sentry:
+  organization: ""               # optional Sentry organization slug
+  project: ""                    # e.g. "my-sentry-project" or project ID
+  query: "is:unresolved"         # e.g. "is:unresolved service:[payment-*,checkout-api]"
+  period: "14d"
+  sort: "date"
+  only_when_on_duty: false
+
+pagerduty:
+  region: "eu"                   # "eu" (api.eu.pagerduty.com) or "us" (api.pagerduty.com)
+  api_token_env: "PAGERDUTY_API_TOKEN"
+  schedule_ids: []               # optional list of PagerDuty schedule IDs
+  ical_url: ""                   # optional zero-token WebCal/iCal URL (prefer PAGERDUTY_ICAL_URL env var)
+  ical_url_env: "PAGERDUTY_ICAL_URL"
+  user_email: ""                 # defaults to user_handles.email
+
+jira:
+  current_sprint_only: true      # ignore backlog / sprint candidates outside active sprint
+
+github:
+  host: "github.com"             # set to your GHES hostname if applicable
+  bot_reviewers:
+    - "devin-ai-integration"
+    - "copilot-pull-request-reviewer"
+
+gmail:
+  query: "in:inbox is:unread category:primary"
+  max_results: 25
+  account_index: 0               # /mail/u/{account_index}/
+
+claude:
+  projects_dir: "~/.claude/projects"
+  stale_hook_seconds: 30
+  active_window_hours: 6.0
+
+precheck:
+  binary: "claude"
+  timeout_seconds: 120
+  allowed_tools:
+    - "Read"
+    - "Grep"
+    - "Glob"
+
+triage:
+  tomorrow_hour: 9               # local hour for "Snooze until tomorrow"
+  stale_hours: 3.0               # mark workstreams stale after N hours idle
+
+filters:
+  bot_senders: []                # extra bot sender names excluded from suggested priority people
+  extra_stopwords: []            # extra generic tokens excluded from LLM topic overlap matching
+  summary_language: "English"    # language for LLM-generated imperative summaries
+  waiting_keywords:
+    - "help"
+    - "please"
+    - "could you"
+    - "can you"
+
+# Local HTTP + WebSocket daemon bind address & CORS allowlist
+server:
+  host: "127.0.0.1"
+  port: 7777
+  cors_origins:
+    - "http://localhost:1420"
+    - "http://127.0.0.1:1420"
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+    - "tauri://localhost"
+    - "https://tauri.localhost"

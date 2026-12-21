@@ -1,0 +1,47 @@
+# Build, test, and runtime artifacts
+.DS_Store
+Thumbs.db
+*.log
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node / Frontend / Tauri
+node_modules/
+desktop/dist/
+desktop/src-tauri/target/
+*.tsbuildinfo
+
+# Local database, state, and backups
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.bak.*
+
+# Environment & local configuration (keep examples tracked)
+.env
+.env.*
+!.env.example
+profile.yaml
+profile.local.yaml
+!config/profile.example.yaml
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo

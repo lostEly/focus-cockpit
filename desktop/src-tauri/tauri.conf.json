@@ -1,0 +1,49 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Focus Cockpit",
+  "version": "0.1.0",
+  "identifier": "com.local.focus-cockpit",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://127.0.0.1:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "sidebar",
+        "title": "Focus Cockpit HUD",
+        "url": "#/sidebar",
+        "width": 280,
+        "height": 860,
+        "minWidth": 36,
+        "minHeight": 320,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "resizable": true
+      },
+      {
+        "label": "radar",
+        "title": "Focus Cockpit Radar",
+        "url": "#/radar",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 820,
+        "minHeight": 560,
+        "visible": false,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; img-src 'self' data: asset: https:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:* ws://127.0.0.1:* ws://localhost:*"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/icon.png"
+    ]
+  }
+}
