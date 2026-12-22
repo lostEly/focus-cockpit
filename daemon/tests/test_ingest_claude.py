@@ -6,7 +6,9 @@ import json
 import os
 import subprocess
 import sys
+import threading
 from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from focus_cockpit.db import Database
@@ -853,3 +855,123 @@ def test_complete_and_dismiss_claude_session_resist_scanner_and_hooks(
         assert db.get_claude_session("sess-dismiss") is None
     finally:
         db.close()
+
+
+def test_claude_hook_script_syntax_and_end_to_end_delivery(tmp_path: Path) -> None:
+    syntax = subprocess.run(["bash", "-n", str(HOOK_SCRIPT)], capture_output=True, text=True, check=False)
+    assert syntax.returncode == 0
+    assert syntax.stderr == ""
+
+    if Path("/bin/bash").exists():
+        sys_syntax = subprocess.run(
+            ["/bin/bash", "-n", str(HOOK_SCRIPT)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert sys_syntax.returncode == 0
+        assert sys_syntax.stderr == ""
+
+    received: list[tuple[str, dict]] = []
+    event = threading.Event()
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # noqa: N802
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length)
+            received.append((self.path, json.loads(raw.decode("utf-8"))))
+            self.send_response(200)
+            self.end_headers()
+            event.set()
+
+        def log_message(self, format: str, *args: object) -> None:  # noqa: A002
+            pass
+
+    server = HTTPServer(("127.0.0.1", 0), Handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        # Case A: FOCUS_COCKPIT_URL explicitly set
+        env_a = dict(os.environ)
+        env_a["FOCUS_COCKPIT_URL"] = f"http://127.0.0.1:{port}"
+        env_a["TMUX_PANE"] = "%42"
+        payload_a = {
+            "session_id": "hook-sess-a",
+            "cwd": str(tmp_path),
+            "hook_event_name": "UserPromptSubmit",
+            "prompt": "Fix webhook syntax error",
+            "transcript_path": str(tmp_path / "t.jsonl"),
+        }
+        proc_a = subprocess.run(
+            [str(HOOK_SCRIPT)],
+            input=json.dumps(payload_a),
+            text=True,
+            capture_output=True,
+            env=env_a,
+            timeout=5,
+            check=False,
+        )
+        assert proc_a.returncode == 0
+        assert proc_a.stderr == ""
+        assert event.wait(timeout=3), "Expected hook POST for Case A"
+        path_a, body_a = received.pop(0)
+        assert path_a == "/api/ingest/claude"
+        assert body_a["session_id"] == "hook-sess-a"
+        assert body_a["cwd"] == str(tmp_path)
+        assert body_a["event"] == "UserPromptSubmit"
+        assert body_a["message_tail"] == "Fix webhook syntax error"
+        assert body_a["terminal_target"] == "%42"
+        assert body_a["transcript_path"] == str(tmp_path / "t.jsonl")
+
+        # Case B: FOCUS_COCKPIT_URL unset, port read from FOCUS_COCKPIT_PROFILE
+        event.clear()
+        profile_path = tmp_path / "profile.yaml"
+        profile_path.write_text(
+            f'server:\n  host: "127.0.0.1"\n  port: {port}\n',
+            encoding="utf-8",
+        )
+        env_b = dict(os.environ)
+        env_b.pop("FOCUS_COCKPIT_URL", None)
+        env_b["FOCUS_COCKPIT_PROFILE"] = str(profile_path)
+        payload_b = {
+            "session_id": "hook-sess-b",
+            "cwd": str(tmp_path),
+            "hook_event_name": "Notification",
+            "message": "Need approval to proceed",
+        }
+        proc_b = subprocess.run(
+            [str(HOOK_SCRIPT)],
+            input=json.dumps(payload_b),
+            text=True,
+            capture_output=True,
+            env=env_b,
+            timeout=5,
+            check=False,
+        )
+        assert proc_b.returncode == 0
+        assert proc_b.stderr == ""
+        assert event.wait(timeout=3), "Expected hook POST for Case B"
+        path_b, body_b = received.pop(0)
+        assert path_b == "/api/ingest/claude"
+        assert body_b["session_id"] == "hook-sess-b"
+        assert body_b["event"] == "Notification"
+        assert body_b["message_tail"] == "Need approval to proceed"
+
+        # Case C: malformed JSON and empty stdin always exit 0 cleanly
+        for bad_input in ("not-json", ""):
+            proc_c = subprocess.run(
+                [str(HOOK_SCRIPT)],
+                input=bad_input,
+                text=True,
+                capture_output=True,
+                env=env_a,
+                timeout=5,
+                check=False,
+            )
+            assert proc_c.returncode == 0
+            assert proc_c.stderr == ""
+    finally:
+        server.shutdown()
+        server.server_close()

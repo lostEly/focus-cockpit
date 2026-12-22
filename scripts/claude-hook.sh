@@ -11,7 +11,7 @@ fi
 
 # Prefer python3 to parse stdin directly (avoids ARG_MAX limits) and read server port from profile.yaml.
 if command -v python3 >/dev/null 2>&1; then
-  RESOLVED="$(python3 - <<'PY' 2>/dev/null || true
+  IFS= read -r -d '' PY_CODE <<'PY'
 import json
 import os
 import re
@@ -102,21 +102,22 @@ payload = {
 print(base_url.rstrip("/") + "/api/ingest/claude")
 print(json.dumps(payload, ensure_ascii=False))
 PY
-)"
+  RESOLVED="$(python3 -c "$PY_CODE" 2>/dev/null || true)"
   if [ -n "$RESOLVED" ] && command -v curl >/dev/null 2>&1; then
-    HOOK_URL="$(printf '%s' "$RESOLVED" | head -n 1)"
-    PAYLOAD="$(printf '%s' "$RESOLVED" | tail -n +2)"
+    HOOK_URL="$(printf '%s\n' "$RESOLVED" | head -n 1)"
+    PAYLOAD="$(printf '%s\n' "$RESOLVED" | tail -n +2)"
     if [ -n "$HOOK_URL" ] && [ -n "$PAYLOAD" ]; then
       (
         curl -s --max-time 2 \
           -H "Content-Type: application/json" \
           -d "$PAYLOAD" \
           "$HOOK_URL" >/dev/null 2>&1 || true
-      ) >/dev/null 2>&1 &
+      ) </dev/null >/dev/null 2>&1 &
     fi
   fi
 elif command -v jq >/dev/null 2>&1 && command -v curl >/dev/null 2>&1; then
-  HOOK_URL="${FOCUS_COCKPIT_URL:-http://127.0.0.1:7777}/api/ingest/claude"
+  HOOK_URL="${FOCUS_COCKPIT_URL:-http://127.0.0.1:7777}"
+  HOOK_URL="${HOOK_URL%/}/api/ingest/claude"
   RAW_INPUT="$(cat 2>/dev/null || true)"
   if [ -n "$RAW_INPUT" ]; then
     CWD="$(printf '%s' "$RAW_INPUT" | jq -r '.cwd // ""' 2>/dev/null || true)"
@@ -144,7 +145,7 @@ elif command -v jq >/dev/null 2>&1 && command -v curl >/dev/null 2>&1; then
           -H "Content-Type: application/json" \
           -d "$PAYLOAD" \
           "$HOOK_URL" >/dev/null 2>&1 || true
-      ) >/dev/null 2>&1 &
+      ) </dev/null >/dev/null 2>&1 &
     fi
   fi
 fi
